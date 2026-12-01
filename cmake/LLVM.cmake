@@ -27,7 +27,10 @@ endif ()
 find_package(LLVM REQUIRED CONFIG)
 
 if (LLVM_PACKAGE_VERSION VERSION_LESS "23")
-    message(FATAL_ERROR "LLVM 23 or later is required. Found: ${LLVM_PACKAGE_VERSION}")
+    message(FATAL_ERROR
+            "LLVM 23 or later is required. Found: ${LLVM_PACKAGE_VERSION} in ${LLVM_DIR}\n"
+            "Set the LLVM_DIR environment variable to the directory of the LLVMConfig.cmake of "
+            "LLVM 23 or later (it takes precedence over CMAKE_PREFIX_PATH) and install again.")
 endif ()
 
 message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
