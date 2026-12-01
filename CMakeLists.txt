@@ -1,5 +1,13 @@
 cmake_minimum_required(VERSION 3.17)
 
+if (CMAKE_HOST_WIN32)
+    # The compiler checks run by project() build in the deepest directories of the whole build
+    # (CMakeFiles/CMakeScratch/TryCompile-*), where MSBuild's file tracker fails with FTK1011 once
+    # its log paths exceed 260 characters. The environment only reaches those checks: the actual
+    # build is started by cmake-js afterwards and keeps tracking files for incremental builds.
+    set(ENV{TrackFileAccess} false)
+endif ()
+
 project(llvm-bindings)
 
 set(CMAKE_CXX_STANDARD 17)
