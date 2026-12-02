@@ -1,3 +1,10 @@
+# [10.1.0](https://github.com/DesignLiquido/llvm-bindings/compare/v10.0.1...v10.1.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* long project paths on Windows, and hint for the wrong LLVM version ([#71](https://github.com/DesignLiquido/llvm-bindings/issues/71)) ([ca8cef9](https://github.com/DesignLiquido/llvm-bindings/commit/ca8cef954285792d0fc153a354574eec9354b51a))
+* restoreIP, Attribute.get, linkInModule, parseIRFile e user_back ([#69](https://github.com/DesignLiquido/llvm-bindings/issues/69)) ([7229738](https://github.com/DesignLiquido/llvm-bindings/commit/722973831a4cc857dbcef11aeb267ba039f555bd))
 ## [10.0.1](https://github.com/DesignLiquido/llvm-bindings/compare/v10.0.0...v10.0.1) (2026-11-21)
 
 
