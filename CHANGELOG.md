@@ -1,3 +1,4 @@
+# [10.2.0](https://github.com/DesignLiquido/llvm-bindings/compare/v10.1.0...v10.2.0) (2026-12-18)
 # [10.1.0](https://github.com/DesignLiquido/llvm-bindings/compare/v10.0.1...v10.1.0) (2026-12-02)
 
 
