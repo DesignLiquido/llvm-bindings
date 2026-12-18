@@ -5,7 +5,9 @@ void DataLayout::Init(Napi::Env env, Napi::Object &exports) {
     Napi::HandleScope scope(env);
     Napi::Function func = DefineClass(env, "DataLayout", {
             InstanceMethod("getStringRepresentation", &DataLayout::getStringRepresentation),
-            InstanceMethod("getTypeAllocSize", &DataLayout::getTypeAllocSize)
+            InstanceMethod("getTypeAllocSize", &DataLayout::getTypeAllocSize),
+            InstanceMethod("getTypeSizeInBits", &DataLayout::getTypeSizeInBits),
+            InstanceMethod("getStructElementOffsetInBits", &DataLayout::getStructElementOffsetInBits)
     });
     constructor = Napi::Persistent(func);
     constructor.SuppressDestruct();
@@ -56,4 +58,25 @@ Napi::Value DataLayout::getTypeAllocSize(const Napi::CallbackInfo &info) {
         return Napi::Number::New(env, static_cast<double>(allocSize.getFixedValue()));
     }
     throw Napi::TypeError::New(env, ErrMsg::Class::DataLayout::getTypeAllocSize);
+}
+
+Napi::Value DataLayout::getTypeSizeInBits(const Napi::CallbackInfo &info) {
+    Napi::Env env = info.Env();
+    if (info.Length() == 1 && Type::IsClassOf(info[0])) {
+        llvm::Type *type = Type::Extract(info[0]);
+        auto sizeInBits = dataLayout->getTypeSizeInBits(type);
+        return Napi::Number::New(env, static_cast<double>(sizeInBits.getFixedValue()));
+    }
+    throw Napi::TypeError::New(env, ErrMsg::Class::DataLayout::getTypeSizeInBits);
+}
+
+Napi::Value DataLayout::getStructElementOffsetInBits(const Napi::CallbackInfo &info) {
+    Napi::Env env = info.Env();
+    if (info.Length() == 2 && StructType::IsClassOf(info[0]) && info[1].IsNumber()) {
+        llvm::StructType *structType = StructType::Extract(info[0]);
+        unsigned index = info[1].As<Napi::Number>().Uint32Value();
+        const llvm::StructLayout *layout = dataLayout->getStructLayout(structType);
+        return Napi::Number::New(env, static_cast<double>(layout->getElementOffsetInBits(index)));
+    }
+    throw Napi::TypeError::New(env, ErrMsg::Class::DataLayout::getStructElementOffsetInBits);
 }

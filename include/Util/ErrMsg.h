@@ -540,6 +540,11 @@ namespace ErrMsg {
             constexpr const char *createFunction = "DIBuilder.createFunction needs to be called with: (scope: DIScope, name: string, linkage: string, file: DIFile, line: number, type: DISubroutineType, scopeLine: number, flags: number, spFlags: number)";
             constexpr const char *createLexicalBlock = "DIBuilder.createLexicalBlock needs to be called with: (scope: DIScope, file: DIFile, line: number, column: number)";
             constexpr const char *createBasicType = "DIBuilder.createBasicType needs to be called with (name: string, sizeInBits: number, encoding: number)";
+            constexpr const char *createPointerType = "DIBuilder.createPointerType needs to be called with (pointeeTy: DIType | null, sizeInBits: number, alignInBits?: number, dwarfAddressSpace?: number, name?: string)";
+            constexpr const char *createMemberType = "DIBuilder.createMemberType needs to be called with (scope: DIScope, name: string, file: DIFile, lineNo: number, sizeInBits: number, alignInBits: number, offsetInBits: number, flags: number, ty: DIType)";
+            constexpr const char *createStructType = "DIBuilder.createStructType needs to be called with (scope: DIScope, name: string, file: DIFile, lineNo: number, sizeInBits: number, alignInBits: number, flags: number, derivedFrom: DIType | null, elements: DITypeRefArray | null)";
+            constexpr const char *createTypedef = "DIBuilder.createTypedef needs to be called with (ty: DIType, name: string, file: DIFile, lineNo: number, context: DIScope)";
+            constexpr const char *replaceArrays = "DIBuilder.replaceArrays needs to be called with (compositeType: DICompositeType, elements: DITypeRefArray)";
             constexpr const char *getOrCreateTypeArray = "DIBuilder.getOrCreateTypeArray needs to be called with (elements: Metadata[])";
             constexpr const char *createSubroutineType = "DIBuilder.createSubroutineType needs to be called with (paramTypes: DITypeRefArray)";
             constexpr const char *createParameterVariable = "DIBuilder.createParameterVariable needs to be called with (scope: DIScope, name: string, argNo: number, file: DIFile, line: number, type: DIType, alwaysPreserve?: boolean)";
@@ -558,6 +563,8 @@ namespace ErrMsg {
                                                 "\n\t - new (external: Napi::External<llvm::DataLayout>)"
                                                 "\n\t - new (desc: string)";
             constexpr const char *getTypeAllocSize = "DataLayout.getTypeAllocSize needs to be called with (type: Type)";
+            constexpr const char *getTypeSizeInBits = "DataLayout.getTypeSizeInBits needs to be called with (type: Type)";
+            constexpr const char *getStructElementOffsetInBits = "DataLayout.getStructElementOffsetInBits needs to be called with (structType: StructType, index: number)";
         }
         namespace Linker {
             constexpr const char *constructor = "Linker.constructor needs to be called with: new (module: Module)";

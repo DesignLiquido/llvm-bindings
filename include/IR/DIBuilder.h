@@ -32,6 +32,16 @@ private:
 
     Napi::Value createBasicType(const Napi::CallbackInfo &info);
 
+    Napi::Value createPointerType(const Napi::CallbackInfo &info);
+
+    Napi::Value createMemberType(const Napi::CallbackInfo &info);
+
+    Napi::Value createStructType(const Napi::CallbackInfo &info);
+
+    Napi::Value createTypedef(const Napi::CallbackInfo &info);
+
+    void replaceArrays(const Napi::CallbackInfo &info);
+
     Napi::Value getOrCreateTypeArray(const Napi::CallbackInfo &info);
 
     Napi::Value createSubroutineType(const Napi::CallbackInfo &info);

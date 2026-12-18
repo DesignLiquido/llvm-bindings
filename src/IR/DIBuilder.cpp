@@ -1,6 +1,7 @@
 #include "IR/index.h"
 #include "Util/index.h"
 #include <llvm/Config/llvm-config.h>
+#include <optional>
 
 void DIBuilder::Init(Napi::Env env, Napi::Object &exports) {
     Napi::HandleScope scope(env);
@@ -10,6 +11,11 @@ void DIBuilder::Init(Napi::Env env, Napi::Object &exports) {
             InstanceMethod("createFunction", &DIBuilder::createFunction),
             InstanceMethod("createLexicalBlock", &DIBuilder::createLexicalBlock),
             InstanceMethod("createBasicType", &DIBuilder::createBasicType),
+            InstanceMethod("createPointerType", &DIBuilder::createPointerType),
+            InstanceMethod("createMemberType", &DIBuilder::createMemberType),
+            InstanceMethod("createStructType", &DIBuilder::createStructType),
+            InstanceMethod("createTypedef", &DIBuilder::createTypedef),
+            InstanceMethod("replaceArrays", &DIBuilder::replaceArrays),
             InstanceMethod("getOrCreateTypeArray", &DIBuilder::getOrCreateTypeArray),
             InstanceMethod("createSubroutineType", &DIBuilder::createSubroutineType),
             InstanceMethod("createExpression", &DIBuilder::createExpression),
@@ -155,6 +161,125 @@ Napi::Value DIBuilder::createBasicType(const Napi::CallbackInfo &info) {
         return DIBasicType::New(env, type);
     }
     throw Napi::TypeError::New(env, ErrMsg::Class::DIBuilder::createBasicType);
+}
+
+Napi::Value DIBuilder::createPointerType(const Napi::CallbackInfo &info) {
+    Napi::Env env = info.Env();
+    unsigned argsLen = info.Length();
+    if (argsLen >= 2 && argsLen <= 5 && DIType::IsClassOf(info[0]) && info[1].IsNumber()) {
+        llvm::DIType *pointeeTy = DIType::Extract(info[0]);
+        uint64_t sizeInBits = static_cast<uint64_t>(info[1].As<Napi::Number>().Int64Value());
+        uint32_t alignInBits = 0;
+        if (argsLen >= 3 && !info[2].IsUndefined()) {
+            if (!info[2].IsNumber()) {
+                throw Napi::TypeError::New(env, ErrMsg::Class::DIBuilder::createPointerType);
+            }
+            alignInBits = info[2].As<Napi::Number>().Uint32Value();
+        }
+        std::optional<unsigned> dwarfAddressSpace = std::nullopt;
+        if (argsLen >= 4 && !info[3].IsUndefined() && !info[3].IsNull()) {
+            if (!info[3].IsNumber()) {
+                throw Napi::TypeError::New(env, ErrMsg::Class::DIBuilder::createPointerType);
+            }
+            dwarfAddressSpace = info[3].As<Napi::Number>().Uint32Value();
+        }
+        std::string name;
+        if (argsLen >= 5 && !info[4].IsUndefined()) {
+            if (!info[4].IsString()) {
+                throw Napi::TypeError::New(env, ErrMsg::Class::DIBuilder::createPointerType);
+            }
+            name = info[4].As<Napi::String>();
+        }
+        llvm::DIDerivedType *type = builder->createPointerType(pointeeTy, sizeInBits, alignInBits, dwarfAddressSpace, name);
+        return DIDerivedType::New(env, type);
+    }
+    throw Napi::TypeError::New(env, ErrMsg::Class::DIBuilder::createPointerType);
+}
+
+Napi::Value DIBuilder::createMemberType(const Napi::CallbackInfo &info) {
+    Napi::Env env = info.Env();
+    if (info.Length() == 9
+        && DIScope::IsClassOf(info[0])
+        && info[1].IsString()
+        && DIFile::IsClassOf(info[2])
+        && info[3].IsNumber()
+        && info[4].IsNumber()
+        && info[5].IsNumber()
+        && info[6].IsNumber()
+        && info[7].IsNumber()
+        && DIType::IsClassOf(info[8])) {
+        llvm::DIScope *scope = DIScope::Extract(info[0]);
+        const std::string &name = info[1].As<Napi::String>();
+        llvm::DIFile *file = DIFile::Extract(info[2]);
+        unsigned lineNo = info[3].As<Napi::Number>().Uint32Value();
+        uint64_t sizeInBits = static_cast<uint64_t>(info[4].As<Napi::Number>().Int64Value());
+        uint32_t alignInBits = info[5].As<Napi::Number>().Uint32Value();
+        uint64_t offsetInBits = static_cast<uint64_t>(info[6].As<Napi::Number>().Int64Value());
+        auto flags = llvm::DINode::DIFlags(info[7].As<Napi::Number>().Uint32Value());
+        llvm::DIType *ty = DIType::Extract(info[8]);
+        llvm::DIDerivedType *member = builder->createMemberType(scope, name, file, lineNo, sizeInBits, alignInBits, offsetInBits, flags, ty);
+        return DIDerivedType::New(env, member);
+    }
+    throw Napi::TypeError::New(env, ErrMsg::Class::DIBuilder::createMemberType);
+}
+
+Napi::Value DIBuilder::createStructType(const Napi::CallbackInfo &info) {
+    Napi::Env env = info.Env();
+    if (info.Length() == 9
+        && DIScope::IsClassOf(info[0])
+        && info[1].IsString()
+        && DIFile::IsClassOf(info[2])
+        && info[3].IsNumber()
+        && info[4].IsNumber()
+        && info[5].IsNumber()
+        && info[6].IsNumber()
+        && DIType::IsClassOf(info[7])
+        && DITypeRefArray::IsClassOf(info[8])) {
+        llvm::DIScope *scope = DIScope::Extract(info[0]);
+        const std::string &name = info[1].As<Napi::String>();
+        llvm::DIFile *file = DIFile::Extract(info[2]);
+        unsigned lineNo = info[3].As<Napi::Number>().Uint32Value();
+        uint64_t sizeInBits = static_cast<uint64_t>(info[4].As<Napi::Number>().Int64Value());
+        uint32_t alignInBits = info[5].As<Napi::Number>().Uint32Value();
+        auto flags = llvm::DINode::DIFlags(info[6].As<Napi::Number>().Uint32Value());
+        llvm::DIType *derivedFrom = DIType::Extract(info[7]);
+        llvm::DITypeArray *elements = DITypeRefArray::Extract(info[8]);
+        llvm::DINodeArray diElements = elements ? llvm::DINodeArray(elements->get()) : llvm::DINodeArray();
+        llvm::DICompositeType *structType = builder->createStructType(scope, name, file, lineNo, sizeInBits, alignInBits, flags, derivedFrom, diElements);
+        return DICompositeType::New(env, structType);
+    }
+    throw Napi::TypeError::New(env, ErrMsg::Class::DIBuilder::createStructType);
+}
+
+Napi::Value DIBuilder::createTypedef(const Napi::CallbackInfo &info) {
+    Napi::Env env = info.Env();
+    if (info.Length() == 5
+        && DIType::IsClassOf(info[0])
+        && info[1].IsString()
+        && DIFile::IsClassOf(info[2])
+        && info[3].IsNumber()
+        && DIScope::IsClassOf(info[4])) {
+        llvm::DIType *ty = DIType::Extract(info[0]);
+        const std::string &name = info[1].As<Napi::String>();
+        llvm::DIFile *file = DIFile::Extract(info[2]);
+        unsigned lineNo = info[3].As<Napi::Number>().Uint32Value();
+        llvm::DIScope *context = DIScope::Extract(info[4]);
+        llvm::DIDerivedType *typedefType = builder->createTypedef(ty, name, file, lineNo, context);
+        return DIDerivedType::New(env, typedefType);
+    }
+    throw Napi::TypeError::New(env, ErrMsg::Class::DIBuilder::createTypedef);
+}
+
+void DIBuilder::replaceArrays(const Napi::CallbackInfo &info) {
+    Napi::Env env = info.Env();
+    if (info.Length() == 2 && DICompositeType::IsClassOf(info[0]) && DITypeRefArray::IsClassOf(info[1])) {
+        llvm::DICompositeType *compositeType = DICompositeType::Extract(info[0]);
+        llvm::DITypeArray *elements = DITypeRefArray::Extract(info[1]);
+        llvm::DINodeArray diElements = elements ? llvm::DINodeArray(elements->get()) : llvm::DINodeArray();
+        builder->replaceArrays(compositeType, diElements);
+        return;
+    }
+    throw Napi::TypeError::New(env, ErrMsg::Class::DIBuilder::replaceArrays);
 }
 
 Napi::Value DIBuilder::getOrCreateTypeArray(const Napi::CallbackInfo &info) {

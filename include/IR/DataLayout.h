@@ -25,4 +25,8 @@ private:
     Napi::Value getStringRepresentation(const Napi::CallbackInfo &info);
 
     Napi::Value getTypeAllocSize(const Napi::CallbackInfo &info);
+
+    Napi::Value getTypeSizeInBits(const Napi::CallbackInfo &info);
+
+    Napi::Value getStructElementOffsetInBits(const Napi::CallbackInfo &info);
 };

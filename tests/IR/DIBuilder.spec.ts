@@ -140,4 +140,93 @@ describe('DIBuilder', () => {
             expect(() => insertDbgValue(storage, diVar, diExpr, diLoc)).toThrow();
         });
     });
+
+    describe('composite and pointer types', () => {
+        test('createPointerType creates DIDerivedType (with pointee or null)', () => {
+            const context = new llvm.LLVMContext();
+            const theModule = new llvm.Module('PointerTypeTest', context);
+            const diBuilder = new llvm.DIBuilder(theModule);
+            const diFile = diBuilder.createFile('test.ts', '/src');
+            const diCU = diBuilder.createCompileUnit(llvm.dwarf.SourceLanguage.DW_LANG_C, diFile, 'test', false, '', 0);
+
+            const diCharTy = diBuilder.createBasicType('char', 8, llvm.dwarf.TypeKind.DW_ATE_signed_char);
+            const charPtrTy = diBuilder.createPointerType(diCharTy, 64);
+            const voidPtrTy = diBuilder.createPointerType(null, 64, 64, undefined, 'qualquer');
+
+            expect(charPtrTy).toBeInstanceOf(llvm.DIDerivedType);
+            expect(voidPtrTy).toBeInstanceOf(llvm.DIDerivedType);
+            diBuilder.createGlobalVariableExpression(diCU, 'g_str', 'g_str', diFile, 1, charPtrTy, true);
+            diBuilder.createGlobalVariableExpression(diCU, 'g_any', 'g_any', diFile, 2, voidPtrTy, true);
+            diBuilder.finalize();
+            const ir = theModule.print();
+            expect(ir).toContain('DW_TAG_pointer_type');
+            expect(ir).toContain('name: "qualquer"');
+        });
+
+        test('createStructType, createMemberType, replaceArrays, and createTypedef', () => {
+            const context = new llvm.LLVMContext();
+            const theModule = new llvm.Module('StructTypeTest', context);
+            const diBuilder = new llvm.DIBuilder(theModule);
+            const diFile = diBuilder.createFile('test.ts', '/src');
+            const diCU = diBuilder.createCompileUnit(llvm.dwarf.SourceLanguage.DW_LANG_C, diFile, 'test', false, '', 0);
+
+            const diIntTy = diBuilder.createBasicType('int', 32, llvm.dwarf.TypeKind.DW_ATE_signed);
+            const structTy = diBuilder.createStructType(
+                diCU,
+                'Pessoa',
+                diFile,
+                1,
+                64,
+                64,
+                llvm.DINode.DIFlags.FlagZero,
+                null,
+                null
+            );
+            expect(structTy).toBeInstanceOf(llvm.DICompositeType);
+
+            const memberIdade = diBuilder.createMemberType(
+                structTy,
+                'idade',
+                diFile,
+                2,
+                32,
+                32,
+                0,
+                llvm.DINode.DIFlags.FlagPublic,
+                diIntTy
+            );
+            expect(memberIdade).toBeInstanceOf(llvm.DIDerivedType);
+
+            const elements = diBuilder.getOrCreateTypeArray([memberIdade]);
+            diBuilder.replaceArrays(structTy, elements);
+
+            const typedefTy = diBuilder.createTypedef(structTy, 'PessoaAlias', diFile, 3, diCU);
+            expect(typedefTy).toBeInstanceOf(llvm.DIDerivedType);
+
+            const ptrTy = diBuilder.createPointerType(structTy, 64);
+            diBuilder.createGlobalVariableExpression(diCU, 'g_pessoa', 'g_pessoa', diFile, 4, ptrTy, true);
+            diBuilder.createGlobalVariableExpression(diCU, 'g_alias', 'g_alias', diFile, 5, typedefTy, true);
+
+            diBuilder.finalize();
+            const ir = theModule.print();
+            expect(ir).toContain('DW_TAG_structure_type');
+            expect(ir).toContain('name: "Pessoa"');
+            expect(ir).toContain('DW_TAG_member');
+            expect(ir).toContain('name: "idade"');
+            expect(ir).toContain('DW_TAG_typedef');
+            expect(ir).toContain('name: "PessoaAlias"');
+        });
+
+        test('DataLayout.getTypeSizeInBits and getStructElementOffsetInBits', () => {
+            const context = new llvm.LLVMContext();
+            const dl = new llvm.DataLayout('e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128');
+            const i32Ty = llvm.Type.getInt32Ty(context);
+            const ptrTy = llvm.PointerType.get(context, 0);
+            const structTy = llvm.StructType.create(context, [i32Ty, ptrTy], 'Demo');
+
+            expect(dl.getTypeSizeInBits(i32Ty)).toBe(32);
+            expect(dl.getStructElementOffsetInBits(structTy, 0)).toBe(0);
+            expect(dl.getStructElementOffsetInBits(structTy, 1)).toBe(64);
+        });
+    });
 });

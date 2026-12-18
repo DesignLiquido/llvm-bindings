@@ -1897,6 +1897,16 @@ declare namespace llvm {
 
         public createBasicType(name: string, sizeInBits: number, encoding: number): DIBasicType;
 
+        public createPointerType(pointeeTy: DIType | null, sizeInBits: number, alignInBits?: number, dwarfAddressSpace?: number, name?: string): DIDerivedType;
+
+        public createMemberType(scope: DIScope, name: string, file: DIFile, lineNo: number, sizeInBits: number, alignInBits: number, offsetInBits: number, flags: number, ty: DIType): DIDerivedType;
+
+        public createStructType(scope: DIScope, name: string, file: DIFile, lineNo: number, sizeInBits: number, alignInBits: number, flags: number, derivedFrom: DIType | null, elements: DITypeRefArray | null): DICompositeType;
+
+        public createTypedef(ty: DIType, name: string, file: DIFile, lineNo: number, context: DIScope): DIDerivedType;
+
+        public replaceArrays(compositeType: DICompositeType, elements: DITypeRefArray): void;
+
         public getOrCreateTypeArray(elements: (Metadata | null)[]): DITypeRefArray;
 
         public createSubroutineType(paramTypes: DITypeRefArray): DISubroutineType;
@@ -1926,6 +1936,10 @@ declare namespace llvm {
         public getStringRepresentation(): string;
 
         public getTypeAllocSize(type: Type): number;
+
+        public getTypeSizeInBits(type: Type): number;
+
+        public getStructElementOffsetInBits(structType: StructType, index: number): number;
     }
 
     function verifyFunction(func: Function): boolean;
